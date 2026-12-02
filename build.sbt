@@ -27,7 +27,14 @@ inThisBuild(
       name = Some("Run documentation"),
       cond = Some(s"matrix.scala == '2.13' && matrix.project == 'rootJVM'")
     ),
-    githubWorkflowJavaVersions += JavaSpec.temurin("21"),
+    githubWorkflowAddedJobs ~= (
+      // https://github.com/typelevel/sbt-typelevel/issues/904
+      _.filter(_.id != "validate-steward")
+    ),
+    githubWorkflowJavaVersions := Seq(
+      JavaSpec.temurin("11"),
+      JavaSpec.temurin("25")
+    ),
     githubWorkflowPublishPostamble += WorkflowStep.Sbt(
       List("docs/docusaurusPublishGhpages"),
       name = Some("Publish website"),
@@ -103,16 +110,16 @@ lazy val buildSettings = Seq(
 )
 
 lazy val catsVersion   = "2.13.0"
-lazy val scala2Version = "2.13.17"
-lazy val scala3Version = "3.3.7"
+lazy val scala2Version = "2.13.18"
+lazy val scala3Version = "3.3.8"
 
 lazy val cats              = Def.setting("org.typelevel" %%% "cats-core" % catsVersion)
 lazy val catsFree          = Def.setting("org.typelevel" %%% "cats-free" % catsVersion)
 lazy val catsLaws          = Def.setting("org.typelevel" %%% "cats-laws" % catsVersion)
 lazy val alleycats         = Def.setting("org.typelevel" %%% "alleycats-core" % catsVersion)
 lazy val shapeless         = Def.setting("com.chuusai" %%% "shapeless" % "2.3.13")
-lazy val refinedDep        = Def.setting("eu.timepit" %%% "refined" % "0.11.3")
-lazy val refinedScalacheck = Def.setting("eu.timepit" %%% "refined-scalacheck" % "0.11.3" % "test")
+lazy val refinedDep        = Def.setting("eu.timepit" %%% "refined" % "0.11.4")
+lazy val refinedScalacheck = Def.setting("eu.timepit" %%% "refined-scalacheck" % "0.11.4" % "test")
 
 lazy val discipline      = Def.setting("org.typelevel" %%% "discipline-core" % "1.7.0")
 lazy val munit           = Def.setting("org.scalameta" %%% "munit" % "1.0.0-M6" % Test)
@@ -125,13 +132,35 @@ lazy val scalajsSettings = Seq(
 )
 
 lazy val scalaNativeSettings = Seq(
+  evictionErrorLevel     := Level.Warn,
   tlMimaPreviousVersions := Set.empty
 )
 
-lazy val monocleSettings       = buildSettings
-lazy val monocleJvmSettings    = monocleSettings
-lazy val monocleJsSettings     = monocleSettings ++ scalajsSettings
-lazy val monocleNativeSettings = monocleSettings ++ scalaNativeSettings
+lazy val defaultReleaseOption = "-release:8"
+
+lazy val monocleSettings    = buildSettings
+lazy val monocleJvmSettings = monocleSettings ++ Seq(
+  scalacOptions ++= {
+    if (scalaVersion.value.startsWith("3.3.")) {
+      Seq(
+        "-Yfuture-lazy-vals",
+        "-release:11"
+      )
+    } else if (scalaBinaryVersion.value == "3") {
+      Nil
+    } else {
+      Seq(
+        defaultReleaseOption
+      )
+    }
+  }
+)
+lazy val monocleJsSettings = monocleSettings ++ scalajsSettings ++ Seq(
+  scalacOptions += defaultReleaseOption
+)
+lazy val monocleNativeSettings = monocleSettings ++ scalaNativeSettings ++ Seq(
+  scalacOptions += defaultReleaseOption
+)
 
 lazy val root = tlCrossRootProject.aggregate(
   core,

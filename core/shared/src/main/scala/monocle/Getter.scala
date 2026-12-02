@@ -119,14 +119,14 @@ sealed abstract class GetterInstances extends GetterInstances0 {
 
   implicit def getterSemigroupal[S]: Semigroupal[Getter[S, *]] =
     new Semigroupal[Getter[S, *]] {
-      override def product[A, B](a: Getter[S, A], b: Getter[S, B]) = a zip b
+      override def product[A, B](a: Getter[S, A], b: Getter[S, B]) = a.zip(b)
     }
 }
 
 sealed abstract class GetterInstances0 {
   implicit val getterChoice: Choice[Getter] = new Choice[Getter] {
     def choice[A, B, C](f: Getter[A, C], g: Getter[B, C]): Getter[Either[A, B], C] =
-      f choice g
+      f.choice(g)
 
     def id[A]: Getter[A, A] =
       Iso.id
